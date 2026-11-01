@@ -72,7 +72,7 @@
   </tr>
   <tr>
    <td align="center" colspan="2">
-    <img src="screenshots/animated-cover.gif" alt="Animated Cover From Apple Music" width="100%" /><br />
+    <img src="screenshots/animated-cover.gi" alt="Animated Cover From Apple Music" width="100%" /><br />
     <sub><b>Animated Cover From Apple Music</b> — Animated cover on the left</sub>
    </td>
 </tr>
