@@ -71,7 +71,7 @@
     </td>
   </tr>
   <tr>
-    <td align="center" colspan="2">
+    <td align="center" colspan="2" width="50%">
       <video src="screenshots/animated-cover.mp4" autoplay loop muted playsinline></video><br />
       <sub><b>Animated Cover From Apple Music</b> — Animated cover on the left</sub>
     </td>
