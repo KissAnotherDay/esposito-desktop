@@ -2441,9 +2441,9 @@ const artEl = document.getElementById('now-art');
         specsEl.textContent = 'MP3 • 320 KBPS';
         specsEl.style.color = 'var(--text3)';
       } else {
-        const formatName = depth >= 24 && sr > 48.0 ? 'HI-RES' : 'FLAC';
+        const formatName = depth >= 24 && sr >= 44.1 || sr > 48.0 ? 'HI-RES' : 'FLAC';
         specsEl.textContent = `${formatName} • ${depth}-BIT / ${sr} kHz`;
-        specsEl.style.color = depth >= 24 && sr > 48.0 ? 'var(--gold2)' : 'var(--text2)';
+        //specsEl.style.color = depth >= 24 && sr > 48.0 ? 'var(--gold2)' : 'var(--text2)';
       }
     }
 
@@ -2451,7 +2451,7 @@ const artEl = document.getElementById('now-art');
       maxQ = 5; badgeText = 'MP3';
     } else if (depth >= 24) {
       if (sr > 48.0) { maxQ = 27; badgeText = 'HI-RES ✦'; }
-      else           { maxQ = 7;  badgeText = '24BIT';    }
+      else           { maxQ = 7;  badgeText = 'HI-RES ✦'; }
     } else {
       maxQ = 6; badgeText = 'LOSSLESS';
     }
@@ -2541,19 +2541,6 @@ const artEl = document.getElementById('now-art');
     const fsQuality = document.getElementById('fs-quality-label');
     if (fsQuality) {
       fsQuality.textContent = badgeText;
-      if (maxQ === 27) {
-        fsQuality.style.color        = 'var(--gold)';
-        fsQuality.style.background   = 'rgba(212,168,83,0.05)';
-        fsQuality.style.borderColor  = 'rgba(212,168,83,0.3)';
-      } else if (maxQ === 7) {
-        fsQuality.style.color        = '#4FC3F7';
-        fsQuality.style.background   = 'rgba(79,195,247,0.05)';
-        fsQuality.style.borderColor  = 'rgba(79,195,247,0.3)';
-      } else {
-        fsQuality.style.color        = 'var(--text2)';
-        fsQuality.style.background   = 'rgba(255,255,255,0.04)';
-        fsQuality.style.borderColor  = 'rgba(255,255,255,0.1)';
-      }
     }
 
     const fsBg = document.getElementById('fs-bg');

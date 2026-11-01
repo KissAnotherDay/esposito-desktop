@@ -130,14 +130,10 @@ export function trackRow(track, idx, options = {}) {
     qualityClass = 'lossless';
   } else if (depth >= 24) {
     // 24-bit: check the sampling rate
-    if (sr > 48.0) { 
+    if (sr >=44.1 || sr> 48.0) { 
       ql = 'HI-RES'; 
       qualityClass = 'hires'; 
-    } else { 
-      // 44.1 or 48.0 kHz at 24-bit
-      ql = '24BIT'; 
-      qualityClass = 'bit24'; 
-    }
+    } 
   } else {
     // 16-bit
     ql = 'LOSSLESS'; 
@@ -211,7 +207,7 @@ export function albumHero(album, tracks) {
   const hiResBadge = isHiRes ? `<img src="hi_res_bdge.jpg" alt="Hi-Res" title="Hi-Res Audio" style="height: 32px; margin-left: 12px; vertical-align: middle; transform: translateY(-4px);">` : '';
 
   return `
-    <div class="hero-section" style="--hero-img:url('${img || ''}')">
+    <div class="hero-section">
       <div class="hero-bg"></div>
       <div class="hero-overlay"></div>
       <div class="hero-content">
@@ -222,7 +218,6 @@ export function albumHero(album, tracks) {
         <div class="hero-info">
           <!--div class="hero-type-label">${type}</div-->
           
-          <!-- QUI È STATO INSERITO IL BADGE ACCANTO AL TITOLO -->
           <h1 class="hero-title">${escHtml(album.title || '')}${album.version ? ` (${escHtml(album.version)})` : ''}${hiResBadge}</h1>
           
           <div class="hero-meta">
