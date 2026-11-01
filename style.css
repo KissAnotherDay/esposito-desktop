@@ -4593,6 +4593,7 @@ body.dynamic-color-active #fullscreen-overlay {
   -webkit-backdrop-filter: blur(16px);
   backdrop-filter: blur(16px);
   transition: background .2s, color .2s, transform .2s, border-color .2s;
+  -webkit-app-region: no-drag;
 }
 
 .fs-close:hover {
