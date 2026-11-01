@@ -17,7 +17,7 @@ function transformTrack(t, options) {
   // 2. If the API response contains a "version" (e.g. RMX, Live, Acoustic...)
   if (t.version) {
     // Safety check: if the version is not already in the title, append it in parentheses
-    if (!track.title.toLowerCase().includes(t.version.toLowerCase())) {
+    if (!track.title.toLowerCase().includes(t.version.toLowerCase()) && t.version.toLowerCase()!="album version") {
       track.title = `${track.title} (${t.version})`;
     }
   }
