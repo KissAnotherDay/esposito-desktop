@@ -13,6 +13,7 @@
 
 - [Overview](#-overview)
 - [Features](#-features)
+- [Screenshots](#-screenshots)
 - [Requirements](#-requirements)
 - [Installation](#-installation)
 - [Running in Development](#-running-in-development)
@@ -43,6 +44,35 @@
 - 💾 **Persistent settings & queue** — saved automatically between sessions
 - ⚙️ **Configurable API base URL** — editable from the in-app Settings
 - 🎛️ **Smart window controls** — custom close/minimize/maximize buttons on Windows/Linux, native traffic-light buttons on macOS
+
+---
+
+## 📸 Screenshots
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="screenshots/01-artist-page.png" alt="Artist page" /><br />
+      <sub><b>Artist page</b> — hero banner, avatar, “Play Top” and popular tracks with quality badges</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="screenshots/02-album-page.png" alt="Album page" /><br />
+      <sub><b>Album page</b> — Hi-Res badge, track count and duration, label info and the full tracklist</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="screenshots/03-fullscreen-player.png" alt="Fullscreen player" /><br />
+      <sub><b>Fullscreen player</b> — large cover art, quality badges (24-bit / 44.1 kHz) and a floating glass control panel</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="screenshots/04-fullscreen-lyrics.png" alt="Fullscreen lyrics" /><br />
+      <sub><b>Synced lyrics view</b> — compact player on the left, large scrolling lyrics on the right</sub>
+    </td>
+  </tr>
+</table>
+
+> 💡 The floating player bar at the bottom of the main window (visible in the first two screenshots) shows the current track, its audio quality (e.g. *FLAC · 24-BIT / 44.1 kHz*), playback controls, lyrics, queue and volume.
 
 ---
 
