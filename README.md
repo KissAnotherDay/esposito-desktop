@@ -71,11 +71,11 @@
     </td>
   </tr>
   <tr>
-    <td align="center" colspan="2" width="50%">
-      <video src="screenshots/animated-cover.mp4" autoplay loop muted playsinline></video><br />
-      <sub><b>Animated Cover From Apple Music</b> — Animated cover on the left</sub>
-    </td>
-  </tr>
+   <td align="center" colspan="2">
+    <img src="screenshots/animated-cover.gif" alt="Animated Cover From Apple Music" width="100%" /><br />
+    <sub><b>Animated Cover From Apple Music</b> — Animated cover on the left</sub>
+   </td>
+</tr>
 </table>
 
 > 💡 The floating player bar at the bottom of the main window (visible in the first two screenshots) shows the current track, its audio quality (e.g. *FLAC · 24-BIT / 44.1 kHz*), playback controls, lyrics, queue and volume.
