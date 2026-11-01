@@ -1,3 +1,5 @@
+import { getTrackInfo } from './api.js';
+
 export const LyricsManager = {
     activeLyrics: [],
     currentIndex: -1,
@@ -22,6 +24,7 @@ export const LyricsManager = {
             let syncedData = null;
             let plainData = null;
             let isInstrumental = false;
+
 
             // --- ATTEMPT 1: lrc.red (word-by-word synced lyrics) ---
             if (!syncedData && !isInstrumental) {
@@ -53,7 +56,45 @@ export const LyricsManager = {
                 } catch (err) { console.error("[Lyrics] lrc.red search error:", err); }
             }
             
-            // --- ATTEMPT 2: lrclib.net (exact search) ---
+
+            // --- ATTEMPT 2: lrc.red (search with isrc) ---
+
+            // Extract isrc from player
+            const track = window.player.currentTrack;
+            let isrc = track?.isrc || track?._raw?.isrc;
+
+            if (!syncedData && !isInstrumental && isrc) {
+                
+                try {
+                    const lrcRedRes = await fetch(`https://lrc.red/s/${isrc}.json`, {
+                        headers: { 'X-Client-ID': 'Esposito-HIFI-App' }
+                    });
+                    
+                    if (lrcRedRes.ok) {
+                        const lrcRedData = await lrcRedRes.json();
+                        
+                        if (lrcRedData.files && lrcRedData.files.lrc) {
+                            const lrcFetch = await fetch(lrcRedData.files.lrc);
+                            
+                            if (lrcFetch.ok) {
+                                const lrcText = await lrcFetch.text();
+                                
+                                if (/\[\d{2}:\d{2}/.test(lrcText)) {
+                                    syncedData = lrcText;
+                                    
+                                } else if (!plainData) {
+                                    plainData = lrcText;
+                                }
+                            }
+                        }
+                    }
+                } catch (err) { 
+                    console.error("[Lyrics] lrc.red search error:", err); 
+                }
+            }
+            
+            
+            // --- ATTEMPT 3: lrclib.net (exact search) ---
             const getParams = new URLSearchParams({ artist_name: artist, track_name: cleanTitle });
             try {
                 const getRes = await fetch(`https://lrclib.net/api/get?${getParams.toString()}`);
@@ -64,8 +105,9 @@ export const LyricsManager = {
                     else if (d.plainLyrics) plainData = d.plainLyrics;
                 }
             } catch (err) { console.error("[Lyrics] lrclib get error:", err); }
+            
 
-            // --- ATTEMPT 3: lrclib.net (fuzzy search) ---
+            // --- ATTEMPT 4: lrclib.net (fuzzy search) ---
             if (!syncedData && !isInstrumental) {
                 try {
                     const searchRes = await fetch(`https://lrclib.net/api/search?q=${q}`);
