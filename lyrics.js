@@ -23,19 +23,7 @@ export const LyricsManager = {
             let plainData = null;
             let isInstrumental = false;
 
-            // --- ATTEMPT 1: lrclib.net (exact search) ---
-            const getParams = new URLSearchParams({ artist_name: artist, track_name: cleanTitle });
-            try {
-                const getRes = await fetch(`https://lrclib.net/api/get?${getParams.toString()}`);
-                if (getRes.ok) {
-                    const d = await getRes.json();
-                    if (d.instrumental) isInstrumental = true;
-                    if (d.syncedLyrics) syncedData = d.syncedLyrics;
-                    else if (d.plainLyrics) plainData = d.plainLyrics;
-                }
-            } catch (err) { console.error("[Lyrics] lrclib get error:", err); }
-
-            // --- ATTEMPT 2: lrc.red (word-by-word synced lyrics) ---
+            // --- ATTEMPT 1: lrc.red (word-by-word synced lyrics) ---
             if (!syncedData && !isInstrumental) {
                 try {
                     const lrcRedRes = await fetch(`https://lrc.red/search.json?q=${q}`, {
@@ -64,6 +52,18 @@ export const LyricsManager = {
                     }
                 } catch (err) { console.error("[Lyrics] lrc.red search error:", err); }
             }
+            
+            // --- ATTEMPT 2: lrclib.net (exact search) ---
+            const getParams = new URLSearchParams({ artist_name: artist, track_name: cleanTitle });
+            try {
+                const getRes = await fetch(`https://lrclib.net/api/get?${getParams.toString()}`);
+                if (getRes.ok) {
+                    const d = await getRes.json();
+                    if (d.instrumental) isInstrumental = true;
+                    if (d.syncedLyrics) syncedData = d.syncedLyrics;
+                    else if (d.plainLyrics) plainData = d.plainLyrics;
+                }
+            } catch (err) { console.error("[Lyrics] lrclib get error:", err); }
 
             // --- ATTEMPT 3: lrclib.net (fuzzy search) ---
             if (!syncedData && !isInstrumental) {
