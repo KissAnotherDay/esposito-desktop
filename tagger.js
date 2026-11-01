@@ -85,12 +85,7 @@ async function _tagMp3(blob, track, coverBuffer) {
     ));
   }
 
-  /* Quality comment
-  const qual = _qualityComment(track);
-  if (qual) frames.push(_id3TextFrame('TCON', 'Classical')); // genre placeholder
-  frames.push(_id3CommentFrame('eng', 'Quality', qual));*/
-
-  // Cover art (APIC frame)
+// Cover art (APIC frame)
   if (coverBuffer) {
     frames.push(_id3ApicFrame(coverBuffer));
   }
@@ -226,7 +221,6 @@ async function _tagFlac(blob, track, coverBuffer) {
   if (track.volumeNumber) push('DISCNUMBER', track.volumeNumber);
   if (track.album?.release_date_original)
     push('DATE', track.album.release_date_original.slice(0, 4));
-  //push('COMMENT', _qualityComment(track));
 
   const vcBlock = _buildVorbisComment(comments);
 

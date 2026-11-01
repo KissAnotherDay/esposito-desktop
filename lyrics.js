@@ -23,7 +23,7 @@ export const LyricsManager = {
             let plainData = null;
             let isInstrumental = false;
 
-            // --- TENTATIVO 1: lrclib.net (Ricerca Esatta) ---
+            // --- ATTEMPT 1: lrclib.net (exact search) ---
             const getParams = new URLSearchParams({ artist_name: artist, track_name: cleanTitle });
             try {
                 const getRes = await fetch(`https://lrclib.net/api/get?${getParams.toString()}`);
@@ -35,7 +35,7 @@ export const LyricsManager = {
                 }
             } catch (err) { console.error("[Lyrics] lrclib get error:", err); }
 
-            // --- TENTATIVO 2: lrc.red (Testi Sync Parola-Parola) ---
+            // --- ATTEMPT 2: lrc.red (word-by-word synced lyrics) ---
             if (!syncedData && !isInstrumental) {
                 try {
                     const lrcRedRes = await fetch(`https://lrc.red/search.json?q=${q}`, {
@@ -65,7 +65,7 @@ export const LyricsManager = {
                 } catch (err) { console.error("[Lyrics] lrc.red search error:", err); }
             }
 
-            // --- TENTATIVO 3: lrclib.net (Ricerca Fuzzy) ---
+            // --- ATTEMPT 3: lrclib.net (fuzzy search) ---
             if (!syncedData && !isInstrumental) {
                 try {
                     const searchRes = await fetch(`https://lrclib.net/api/search?q=${q}`);
@@ -103,7 +103,7 @@ export const LyricsManager = {
         }
     },
 
-    // --- 2. PARSING AVANZATO WORD-BY-WORD ---
+    // --- 2. ADVANCED WORD-BY-WORD PARSING ---
     parseAndRender(lrcString) {
         this.activeLyrics = [];
         const lines = lrcString.split('\n');
@@ -123,7 +123,7 @@ export const LyricsManager = {
                 const lineTime = min * 60 + sec + (ms / 1000);
                 const restOfLine = line.replace(timeReg, '');
 
-                // Cerca i tag parola per parola <mm:ss.xx>testo
+                // Look for word-level tags <mm:ss.xx>text
                 const wordMatches = [...restOfLine.matchAll(/<(\d{2}):(\d{2})(?:\.(\d{1,3}))?>([^<]*)/g)];
 
                 if (wordMatches.length > 0) {
@@ -142,7 +142,7 @@ export const LyricsManager = {
                         this.activeLyrics.push({ time: lineTime, text, words });
                     }
                 } else {
-                    // Fallback a riga singola se non ci sono tag parola
+                    // Fall back to a single line if there are no word tags
                     const text = restOfLine.replace(/<[^>]*>/g, '').trim();
                     if (text) {
                         this.activeLyrics.push({ time: lineTime, text, words: null });
@@ -214,11 +214,11 @@ export const LyricsManager = {
         if(this.stdContainer) { this.stdContainer.innerHTML = ''; this.stdContainer.scrollTop = 0; }
     },
 
-    // --- 4. SYNC DINAMICO PAROLA PER PAROLA ---
+    // --- 4. DYNAMIC WORD-BY-WORD SYNC ---
     sync(currentTime) {
         if (!this.activeLyrics.length) return;
 
-        // Ultima riga con time <= currentTime
+        // Last line with time <= currentTime
         let activeIdx = -1;
         for (let i = 0; i < this.activeLyrics.length; i++) {
             if (this.activeLyrics[i].time <= currentTime) activeIdx = i;
@@ -227,15 +227,15 @@ export const LyricsManager = {
 
         const containers = [this.fsContainer, this.stdContainer];
 
-        // --- Cambio riga ---
+        // --- Line change ---
         if (activeIdx !== this.currentIndex) {
             this.currentIndex = activeIdx;
 
             containers.forEach(container => {
                 if (!container) return;
 
-                // Pulisce riga attiva precedente e ogni parola rimasta accesa
-                // (righe passate, o righe future dopo un seek all'indietro)
+                // Clear the previously active line and any word left highlighted
+                // (past lines, or future lines after seeking backwards)
                 container.querySelectorAll('.lyric-line.active')
                     .forEach(el => el.classList.remove('active'));
                 container.querySelectorAll('.lyric-word.active')
@@ -257,7 +257,7 @@ export const LyricsManager = {
             });
         }
 
-        // --- Parole della riga attiva (ogni tick) ---
+        // --- Words of the active line (every tick) ---
         if (activeIdx < 0) return;
         const lineObj = this.activeLyrics[activeIdx];
         if (!lineObj || !lineObj.words) return;

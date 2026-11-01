@@ -334,7 +334,7 @@ function attachSmoothCanvas(video) {
   video._smooth = true;
 
   const canvas = document.createElement('canvas');
-  canvas.style.cssText = video.style.cssText;           // stessa posizione/dimensione del video
+  canvas.style.cssText = video.style.cssText;           // same position/size as the video
   canvas.style.zIndex = String((parseInt(video.style.zIndex) || 0) + 1);
   canvas.style.pointerEvents = 'none';
   video.after(canvas);
@@ -343,7 +343,7 @@ function attachSmoothCanvas(video) {
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
 
-  // il canvas segue l'opacity che il manager imposta sul video (play/stop)
+  // the canvas follows the opacity the manager sets on the video (play/stop)
   const syncOpacity = () => { canvas.style.opacity = video.style.opacity; };
   new MutationObserver(syncOpacity).observe(video, { attributes: true, attributeFilter: ['style'] });
   syncOpacity();
@@ -360,12 +360,12 @@ function attachSmoothCanvas(video) {
     if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
     ctx.imageSmoothingQuality = 'high';
 
-    // crop "cover"
+    // "cover"-style crop
     const scale = Math.max(W / vw, H / vh);
     let sw = W / scale, sh = H / scale;
     let sx = (vw - sw) / 2, sy = (vh - sh) / 2;
 
-    // riduzione a gradini (max 2x per passo)
+    // step-down downscaling (max 2x per step)
     let src = video, tmps = [tmpA, tmpB], t = 0;
     let curW = sw, curH = sh;
     while (curW / 2 > W) {
@@ -442,12 +442,12 @@ class CoverVideoManager {
         
             hls.on(Hls.Events.MANIFEST_PARSED, (event, data) => {
                 if (data.levels && data.levels.length > 0) {
-                    // Cerca il livello Full HD (1080p) o il massimo disponibile fino a 1080
-                    let targetIndex = data.levels.length - 1; // Di base, il massimo
+                    // Look for the Full HD (1080p) level, or the highest available up to 1080
+                    let targetIndex = data.levels.length - 1; // Default: the highest level
                     let bestMatch = -1;
                     
                     for (let i = 0; i < data.levels.length; i++) {
-                        // Seleziona la risoluzione più alta che sia minore o uguale a 1080
+                        // Pick the highest resolution that is less than or equal to 1080
                         if (data.levels[i].height <= 1080) {
                             bestMatch = i;
                         }
@@ -457,7 +457,7 @@ class CoverVideoManager {
                         targetIndex = bestMatch;
                     }
                     
-                    // Forza il livello bloccandolo (currentLevel)
+                    // Force the level by locking it (currentLevel)
                     hls.startLevel = targetIndex;
                     hls.currentLevel = targetIndex;
                 }
@@ -502,9 +502,6 @@ class CoverVideoManager {
             hls.loadSource(videoUrl);
             hls.attachMedia(videoEl);
             hls.on(Hls.Events.MANIFEST_PARSED, (event, data) => {
-                /*if (data.levels && data.levels.length > 0) {
-                    hls.nextLevel = data.levels.length - 1;
-                }*/
                 startPlay();
             });
             

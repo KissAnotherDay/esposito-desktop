@@ -3,8 +3,8 @@ const path = require('path');
 
 app.setAppUserModelId("com.esposito.hifi");
 
-// DISABILITA CACHE: Impedisce a Chromium di salvare file su disco (JSON, immagini, stream)
-// Questo risolve il problema dei MB accumulati inutilmente.
+// Disable the HTTP cache: stops Chromium from writing files to disk (JSON, images, streams).
+// This avoids needlessly accumulating megabytes of cached data.
 app.commandLine.appendSwitch('disable-http-cache');
 
 let mainWindow;
@@ -25,11 +25,11 @@ async function initDiscordRPC() {
     rpc = new DiscordRPC.Client({ transport: 'ipc' });
     rpc.on('ready', () => {
       rpcReady = true;
-      console.log('Discord RPC connesso');
+      console.log('Discord RPC connected');
     });
     await rpc.login({ clientId: DISCORD_CLIENT_ID });
   } catch (e) {
-    console.warn('Discord RPC non disponibile:', e.message);
+    console.warn('Discord RPC not available:', e.message);
     rpc = null;
     rpcReady = false;
   }
@@ -43,7 +43,7 @@ function destroyDiscordRPC() {
   }
 }
 
-// ── FINESTRA PRINCIPALE ──────────────────────────────────────
+// ── MAIN WINDOW ──────────────────────────────────────────────
 function createWindow() {
   mainWindow = new BrowserWindow({
     width: 1102,
@@ -51,7 +51,6 @@ function createWindow() {
 	  title: "Esposito HI-FI",
     minWidth: 300,
     minHeight: 300,
-    //alwaysOnTop: true,
     frame: false,
     titleBarStyle: 'hidden',
     backgroundColor: '#080808',
@@ -67,7 +66,7 @@ function createWindow() {
 
   mainWindow.loadFile('index.html');
 
-  // Menu contestuale (Ispeziona Elemento e Ricarica)
+  // Context menu (Inspect Element and Reload)
   mainWindow.webContents.on('context-menu', (event, params) => {
     const menu = Menu.buildFromTemplate([
       { label: 'Inspect Element', click: () => mainWindow.webContents.inspectElement(params.x, params.y) },
@@ -77,7 +76,7 @@ function createWindow() {
     menu.popup({ window: mainWindow });
   });
 
-  // Apri i link esterni (es. social o info) nel browser di sistema
+  // Open external links (e.g. social or info pages) in the system browser
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
     shell.openExternal(url);
     return { action: 'deny' };
@@ -92,7 +91,7 @@ function createWindow() {
 
 }
 
-// ── EVENTI APP ───────────────────────────────────────────────
+// ── APP EVENTS ───────────────────────────────────────────────
 app.whenReady().then(() => {
   createWindow();
 
@@ -105,7 +104,7 @@ app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit();
 });
 
-// ── IPC: CONTROLLI FINESTRA ──────────────────────────────────
+// ── IPC: WINDOW CONTROLS ─────────────────────────────────────
 ipcMain.on('win-minimize', () => mainWindow?.minimize());
 ipcMain.on('win-maximize', () => {
   if (mainWindow?.isMaximized()) mainWindow.unmaximize();
@@ -118,7 +117,7 @@ ipcMain.handle('get-bounds',       () => mainWindow?.getBounds() ?? null);
 ipcMain.handle('center-window',    () => mainWindow?.center());
 ipcMain.handle('win-is-maximized', () => mainWindow?.isMaximized() ?? false);
 
-// ── IPC: GESTIONE CACHE ───────────────────────────────────────
+// ── IPC: CACHE MANAGEMENT ─────────────────────────────────────
 ipcMain.handle('get-cache-size', async () => {
   try { return await session.defaultSession.getCacheSize(); } catch { return 0; }
 });
@@ -168,16 +167,16 @@ ipcMain.on('clear-discord-rpc', () => {
   try { rpc.clearActivity(); } catch (_) {}
 });
 
-// MD5
+// MD5 hashing (used to sign Qobuz stream requests)
 ipcMain.handle('generate-md5', (_, text) => {
   return crypto.createHash('md5').update(text).digest('hex');
 });
 
-// ── APPLE MUSIC API (TOKEN & FETCH DIRETTO) ──────────────────
+// ── APPLE MUSIC API (TOKEN & DIRECT FETCH) ───────────────────
 let appleTokenCache = null;
 let appleTokenExp = 0;
 
-// Handler 1: Estrazione del Token
+// Handler 1: extract the Apple Music token
 ipcMain.handle('get-apple-token', async () => {
   if (appleTokenCache && Date.now() < appleTokenExp) {
     return appleTokenCache;
@@ -215,7 +214,7 @@ ipcMain.handle('get-apple-token', async () => {
   return null;
 });
 
-// Handler 2: Esecuzione richieste API bypassando CORS
+// Handler 2: run API requests directly, bypassing CORS
 ipcMain.handle('apple-api-fetch', async (_, url, token) => {
   try {
     const headers = {
@@ -237,12 +236,12 @@ ipcMain.handle('apple-api-fetch', async (_, url, token) => {
   }
 });
 
-/*MINIPLAYER*/
+// ── MINI PLAYER ────────────────────────────────────────
 
 
 let miniWindow = null;
 
-// Funzione per creare la finestra del Mini Player
+// Create the Mini Player window
 function createMiniWindow() {
   if (miniWindow) {
     miniWindow.focus();
@@ -254,7 +253,7 @@ function createMiniWindow() {
     height: 374,
     minWidth: 300,
     minHeight: 300,
-    alwaysOnTop: true, // Spesso comodo per i mini player
+    alwaysOnTop: true, // Keep the mini player above other windows
     frame: false,
     titleBarStyle: 'hidden',
     backgroundColor: '#000000',
@@ -264,18 +263,18 @@ function createMiniWindow() {
     }
   });
 
-  // Caricheremo un file HTML separato per il mini player
+  // Load a separate HTML file for the mini player
   miniWindow.loadFile('mini.html');
 
   miniWindow.on('closed', () => {
     miniWindow = null;
-    // Avvisa la finestra principale che il mini player è stato chiuso
+    // Tell the main window the mini player was closed
     if (mainWindow) mainWindow.webContents.send('mini-closed');
   });
 }
 
-// ── IPC: GESTIONE MINI PLAYER ──────────────────────────────────
-// Apri o chiudi il mini player
+// ── IPC: MINI PLAYER MANAGEMENT ────────────────────────────────
+// Open or close the mini player
 ipcMain.on('toggle-mini-window', () => {
   if (miniWindow) {
     miniWindow.close();
@@ -284,14 +283,14 @@ ipcMain.on('toggle-mini-window', () => {
   }
 });
 
-// PONTE IPC: Dalla Finestra Principale al Mini Player (Aggiornamento UI)
+// IPC bridge: main window -> mini player (UI updates)
 ipcMain.on('sync-to-mini', (event, data) => {
   if (miniWindow) {
     miniWindow.webContents.send('update-mini-ui', data);
   }
 });
 
-// PONTE IPC: Dal Mini Player alla Finestra Principale (Comandi)
+// IPC bridge: mini player -> main window (commands)
 ipcMain.on('action-from-mini', (event, action, payload) => {
   if (mainWindow) {
     mainWindow.webContents.send('execute-mini-action', action, payload);

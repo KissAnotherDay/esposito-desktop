@@ -1,41 +1,41 @@
-// apple_import.js — Gestisce l'importazione con controllo Album
+// apple_import.js — Handles playlist import with album matching
 
 import { searchTracks, transformTrack, API_BASE } from './api.js';
 import { modal, removeModal, progressDialog, toast } from './ui.js';
 
 /**
- * Normalizza stringhe per il confronto.
- * Rimuove: punteggiatura, "feat", anni, "remaster", "deluxe", "edition", "single".
+ * Normalizes strings for comparison.
+ * Removes: punctuation, "feat", years, "remaster", "deluxe", "edition", "single".
  */
 const normalize = (str = '') => {
   return str
     .toLowerCase()
-    // STEP 1: Decomposizione accenti PRIMA di tutto
-    // "Ge\u00f4lier" -> "Geolier", accenti vari -> base ASCII
+    // STEP 1: Decompose accents FIRST
+    // "Ge\u00f4lier" -> "Geolier", accented characters -> base ASCII
     .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-    // STEP 2: Rimozione feat e varianti album
+    // STEP 2: Remove feat. and album variants
     .replace(/\(feat\..*?\)/gi, '')
     .replace(/\[feat\..*?\]/gi, '')
     .replace(/remaster(ed|ing)?.*$/gi, '')
     .replace(/\s(deluxe|edition|version|expanded|anniversary|tour|mix)\b.*/gi, '')
     .replace(/\(\d{4}\)/g, '')
     .replace(/\s-\s(remaster|remix|live|acoustic|radio|edit|version|mix).*/gi, '')
-    // STEP 3: Solo lettere, numeri e spazi
+    // STEP 3: Keep only letters, numbers and spaces
     .replace(/[^a-z0-9\s]/gi, '')
     .replace(/\s+/g, ' ')
     .trim();
 };
 
 /**
- * Estrae solo il primo artista per la ricerca (migliora i risultati su Qobuz)
+ * Extracts only the first artist for searching (improves results on Qobuz)
  */
 const getSearchArtist = (str = '') => {
   return str.split(/,|&|feat\.|ft\.|featuring|\swith\s/i)[0].trim();
 };
 
 /**
- * Controlla se due stringhe si "sovrappongono" abbastanza.
- * Gestisce casi come "The Beatles" vs "Beatles" o titoli leggermente diversi.
+ * Checks whether two strings "overlap" enough.
+ * Handles cases like "The Beatles" vs "Beatles" or slightly different titles.
  */
 const isSimilar = (a = '', b = '') => {
   if (!a || !b) return false;
@@ -46,9 +46,9 @@ const isSimilar = (a = '', b = '') => {
 };
 
 /**
- * Somiglianza titolo con penalità per sottostringa su titoli molto diversi in lunghezza.
- * Es: "hustle" (6 chars) dentro "nascono e muoiono hustle" (24 chars) → penalizzato.
- * Ritorna: 1.0 = match perfetto, 0.5 = sottostringa accettabile, 0 = non matcha.
+ * Title similarity, with a penalty for substrings of titles that differ a lot in length.
+ * E.g. "hustle" (6 chars) inside "nascono e muoiono hustle" (24 chars) -> penalized.
+ * Returns: 1.0 = perfect match, 0.5 = acceptable substring, 0 = no match.
  */
 const titleSimilarity = (a = '', b = '') => {
   const na = normalize(a);
@@ -56,16 +56,16 @@ const titleSimilarity = (a = '', b = '') => {
   if (!na || !nb) return 0;
   if (na === nb) return 1.0;
   if (!na.includes(nb) && !nb.includes(na)) return 0;
-  // È una sottostringa — penalizza in base alla differenza di lunghezza
+  // It is a substring — penalize based on the length difference
   const longer  = Math.max(na.length, nb.length);
   const shorter = Math.min(na.length, nb.length);
   const ratio   = shorter / longer;
-  // Se il titolo più corto è meno del 60% del più lungo → penalità severa
+  // If the shorter title is less than 60% of the longer one -> severe penalty
   return ratio >= 0.6 ? 0.8 : ratio >= 0.35 ? 0.4 : 0.1;
 };
 
 /**
- * Normalizzazione "leet speak": converte sostituzioni comuni di cifre con lettere.
+ * "Leet speak" normalization: converts common digit substitutions back to letters.
  * "bl4ir" → "blair", "s3cr3t" → "secret", "l1l" → "lil"
  */
 const normalizeLeet = (str = '') => {
@@ -79,7 +79,7 @@ const normalizeLeet = (str = '') => {
 };
 
 /**
- * Estrae il nome artista da un campo Qobuz che può essere stringa o oggetto {id, name}
+ * Extracts the artist name from a Qobuz field that may be a string or an {id, name} object
  */
 const extractArtistName = (field) => {
   if (!field) return '';
@@ -88,10 +88,10 @@ const extractArtistName = (field) => {
 };
 
 /**
- * Controlla se l'artista Apple compare nel campo "performers" di Qobuz.
- * Il campo performers è una stringa lunga tipo:
+ * Checks whether the Apple artist appears in Qobuz's "performers" field.
+ * The performers field is a long string like:
  * "Geolier, MainArtist - Lazza, FeaturedArtist - ..."
- * Questo cattura i casi in cui l'artista è featured e non è in performer.name
+ * This catches cases where the artist is featured and not in performer.name
  */
 const artistInPerformers = (artistName, performersStr = '') => {
   if (!artistName || !performersStr) return false;
@@ -99,29 +99,29 @@ const artistInPerformers = (artistName, performersStr = '') => {
 };
 
 /**
- * Calcola un punteggio di somiglianza.
- * Ritorna un numero (0 = scartato, >0 = candidato valido).
+ * Computes a similarity score.
+ * Returns a number (0 = discarded, >0 = valid candidate).
  *
- * Strategia:
- * - Titolo: OBBLIGATORIO
- * - Artista: controlla performer.name, album.artist.name E il campo performers (stringa lunga)
- *   per gestire i casi in cui l'artista Apple è featured su Qobuz
+ * Strategy:
+ * - Title: MANDATORY
+ * - Artist: checks performer.name, album.artist.name AND the performers field (long string)
+ *   to handle cases where the Apple artist is featured on Qobuz
  */
 const calculateScore = (appleTrack, qobuzRawTrack, debug = false) => {
-  // Dati Apple
+  // Apple data
   const aTitle      = normalize(appleTrack.attributes?.name || '');
   const aArtistRaw  = getSearchArtist(appleTrack.attributes?.artistName || '');
   const aArtist     = normalize(aArtistRaw);
   const aAlbum      = normalize(appleTrack.attributes?.albumName || '');
   const aDurSec     = (appleTrack.attributes?.durationInMillis || 0) / 1000;
 
-  // Dati Qobuz (raw, prima di transformTrack)
+  // Qobuz data (raw, before transformTrack)
   const qTitle      = normalize(qobuzRawTrack.title || '');
-  // performer.name = artista principale della traccia
+  // performer.name = main artist of the track
   const qPerformer  = normalize(extractArtistName(qobuzRawTrack.performer));
-  // album.artist.name = artista principale dell'album
+  // album.artist.name = main artist of the album
   const qAlbumArtist = normalize(extractArtistName(qobuzRawTrack.album?.artist));
-  // performers = stringa lunga con TUTTI gli artisti (main + featured)
+  // performers = long string with ALL artists (main + featured)
   const qPerformersStr = qobuzRawTrack.performers || '';
   const qAlbum      = normalize(qobuzRawTrack.album?.title || '');
   const qDurSec     = qobuzRawTrack.duration || 0;
@@ -131,37 +131,37 @@ const calculateScore = (appleTrack, qobuzRawTrack, debug = false) => {
     console.log(`  [SCORE] Qobuz: "${qTitle}" / performer:"${qPerformer}" / albumArtist:"${qAlbumArtist}" / album:"${qAlbum}" (${qDurSec}s)`);
   }
 
-  // 1. CHECK OBBLIGATORIO: Titolo deve matchare
+  // 1. MANDATORY CHECK: the title must match
   const tSim = titleSimilarity(appleTrack.attributes?.name || '', qobuzRawTrack.title || '');
   if (tSim === 0) return 0;
 
-  // Score base proporzionale alla qualità del match titolo:
-  // 80 = match perfetto/buono, 32 = sottostringa accettabile, 8 = sottostringa dubbia
+  // Base score proportional to the quality of the title match:
+  // 80 = perfect/good match, 32 = acceptable substring, 8 = doubtful substring
   let score = Math.round(80 * tSim);
-  if (score < 10) return 0; // Sottostringa troppo debole: scarta
+  if (score < 10) return 0; // Substring too weak: discard
 
-  // 2. Artista match — tre livelli:
-  //    a) performer.name (artista principale traccia) — match diretto, massimo bonus
-  //    b) album.artist.name — match su artista album
-  //    c) performers (stringa lunga) — cattura i featured artist
+  // 2. Artist match — three levels:
+  //    a) performer.name (main track artist) — direct match, maximum bonus
+  //    b) album.artist.name — album artist match
+  //    c) performers (long string) — catches featured artists
   if (isSimilar(aArtist, qPerformer)) {
-    score += 60; // Artista principale: pieno punteggio
+    score += 60; // Main artist: full score
   } else if (isSimilar(aArtist, qAlbumArtist)) {
-    score += 50; // Artista album: quasi uguale
+    score += 50; // Album artist: almost the same
   } else if (artistInPerformers(aArtistRaw, qPerformersStr)) {
-    score += 30; // Artista è featured: punteggio ridotto ma NON scartiamo
+    score += 30; // Artist is featured: reduced score, but do NOT discard
   } else {
-    // L'artista non compare da nessuna parte: scarta
-    if (debug) console.log(`  [SCORE] → DISCARDED: artist "${aArtist}" non trovato in nessun campo`);
+    // Artist does not appear anywhere: discard
+    if (debug) console.log(`  [SCORE] → DISCARDED: artist "${aArtist}" not found in any field`);
     return 0;
   }
 
-  // 3. Album match (bonus priorità alta)
+  // 3. Album match (high-priority bonus)
   if (aAlbum && qAlbum && isSimilar(aAlbum, qAlbum)) {
     score += 50;
   }
 
-  // 4. Durata simile (+/- 5 secondi)
+  // 4. Similar duration (+/- 5 seconds)
   if (aDurSec > 0 && qDurSec > 0 && Math.abs(aDurSec - qDurSec) <= 5) {
     score += 20;
   } else if (aDurSec > 0 && qDurSec > 0 && Math.abs(aDurSec - qDurSec) > 30) {
@@ -174,9 +174,9 @@ const calculateScore = (appleTrack, qobuzRawTrack, debug = false) => {
 
 
 /**
- * Mostra un dialog per la selezione manuale di un brano.
- * Si attiva quando il match automatico fallisce.
- * Restituisce una Promise che risolve con il track scelto o null (salta).
+ * Shows a dialog for manually picking a track.
+ * Triggered when the automatic match fails.
+ * Returns a Promise that resolves with the chosen track or null (skip).
  */
 const showManualPicker = (appleTrack, initialResults) => {
   return new Promise((resolve) => {
@@ -219,10 +219,10 @@ const showManualPicker = (appleTrack, initialResults) => {
       }).join('');
     };
 
-    // Salva i risultati correnti in closure per la selezione
+    // Keep the current results in a closure for the selection
     let currentTracks = [...initialResults];
 
-    // Esponi la funzione di selezione globalmente (viene ripulita dopo)
+    // Expose the selection function globally (cleaned up afterwards)
     window._manualPickerSelect = (idx) => {
       const chosen = currentTracks[idx];
       cleanup();
@@ -235,7 +235,7 @@ const showManualPicker = (appleTrack, initialResults) => {
       if (el) el.remove();
     };
 
-    // Costruisce il modal inline (non usa modal() per avere controllo totale)
+    // Build the inline modal (does not use modal(), for full control)
     const overlay = document.createElement('div');
     overlay.id = pickerId;
     overlay.style.cssText = `
@@ -291,7 +291,7 @@ const showManualPicker = (appleTrack, initialResults) => {
     document.body.appendChild(overlay);
     renderResults(currentTracks);
 
-    // Funzione di ri-ricerca
+    // Re-search function
     window._manualPickerSearch = async () => {
       const q = document.getElementById(pickerId + '-input')?.value?.trim();
       if (!q) return;
@@ -311,7 +311,7 @@ const showManualPicker = (appleTrack, initialResults) => {
       resolve(null);
     };
 
-    // Focus sull'input
+    // Focus the input
     setTimeout(() => document.getElementById(pickerId + '-input')?.select(), 80);
   });
 };
@@ -366,7 +366,7 @@ export const AppleImporter = {
     };
 
     try {
-      // 1. RECUPERO DATI APPLE
+      // 1. FETCH APPLE DATA
       let initialUrl = `${API_BASE}/apple/playlist?playlist_id=${playlistId}&country=${storefront}`;
       let plData = await safeFetchApi(initialUrl);
 
@@ -388,7 +388,7 @@ export const AppleImporter = {
         } else { nextUrl = null; }
       }
 
-      // 2. SETUP PLAYLIST LOCALE
+      // 2. SET UP THE LOCAL PLAYLIST
       let localPls = JSON.parse(localStorage.getItem('local_playlists') || '[]');
       let newPl = {
         id: 'local_' + Date.now(),
@@ -409,7 +409,7 @@ export const AppleImporter = {
       };
       saveToDisk();
 
-      // 3. RICERCA CON PUNTEGGIO (ALBUM CHECK)
+      // 3. SCORED SEARCH (ALBUM CHECK)
       let foundCount = 0;
 
       for (let i = 0; i < appleTracks.length; i++) {
@@ -421,13 +421,13 @@ export const AppleImporter = {
         const primaryQuery  = `${aTitle} ${aSearchArtist}`.trim();
 
         try {
-          // STRATEGIA MULTI-QUERY:
-          // 1. "Titolo Artista" — query principale
-          // 2. "Titolo" solo — fallback se l'artista inquina i risultati
-          // 3. "Artista Titolo" — ordine inverso, a volte Qobuz risponde meglio
-          // Raccogliamo fino a 20 risultati unici, poi scorriamo tutti.
+          // MULTI-QUERY STRATEGY:
+          // 1. "Title Artist" — main query
+          // 2. "Title" only — fallback if the artist pollutes the results
+          // 3. "Artist Title" — reversed order, Qobuz sometimes answers better
+          // Collect up to 20 unique results, then go through all of them.
 
-          // Versione "leet" dell'artista per nomi tipo "bl4ir" → "blair"
+          // "Leet" version of the artist for names like "bl4ir" → "blair"
           const aSearchArtistLeet = normalizeLeet(aSearchArtist);
           const aTitleLeet        = normalizeLeet(aTitle);
           const hasLeet = aSearchArtistLeet !== aSearchArtist || aTitleLeet !== aTitle;
@@ -438,9 +438,9 @@ export const AppleImporter = {
             `${aSearchArtist} ${aTitle}`.trim(),                          // "capo plaza hustle"
             ...(hasLeet ? [
               `${aTitleLeet} ${aSearchArtistLeet}`.trim(),                // "bl4ir" → "blair"
-              aSearchArtistLeet,                                           // solo artista leet
+              aSearchArtistLeet,                                           // leet artist only
             ] : []),
-          ].filter((q, idx, arr) => q && arr.indexOf(q) === idx);         // rimuovi duplicati
+          ].filter((q, idx, arr) => q && arr.indexOf(q) === idx);         // remove duplicates
 
           const seenIds = new Set();
           let rawResults = [];
@@ -457,9 +457,9 @@ export const AppleImporter = {
                   }
                 }
               }
-              // Piccola pausa tra query multiple per non hammering l'API
+              // Short pause between multiple queries to avoid hammering the API
               await new Promise(r => setTimeout(r, 150));
-            } catch { /* ignora errori su query singola */ }
+            } catch { /* ignore errors on a single query */ }
           }
 
           if (rawResults.length > 0) {
@@ -474,9 +474,9 @@ export const AppleImporter = {
             if (scoredResults.length > 0) {
               const topScore   = scoredResults[0].score;
               const secondScore = scoredResults[1]?.score || 0;
-              // LOW CONFIDENCE: trigger manuale se
-              //   a) punteggio basso (< 130 = titolo+artista ma nessun album match)
-              //   b) oppure ci sono 2+ candidati con score molto vicini (ambiguità)
+              // LOW CONFIDENCE: trigger manual selection if
+              //   a) low score (< 130 = title + artist but no album match)
+              //   b) or there are 2+ candidates with very close scores (ambiguity)
               const isAmbiguous = scoredResults.length > 1 && (topScore - secondScore) < 20;
               const isLowScore  = topScore < 130;
 
@@ -499,7 +499,7 @@ export const AppleImporter = {
               }
             } else {
               console.log(`[✗] "${aTitle}" — ${rawResults.length} results found, none valid`);
-              // Nessun match automatico: pausa il dialogo e chiedi all'utente
+              // No automatic match: pause and ask the user
               const chosen = await showManualPicker(aTrack, rawResults);
               if (chosen) {
                 newPl.tracks.push(chosen);
