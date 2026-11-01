@@ -72,7 +72,7 @@
   </tr>
   <tr>
    <td align="center" colspan="2">
-    <video src="https://github.com/KissAnotherDay/esposito-desktop/issues/1#issue-6150474913" alt="Animated Cover From Apple Music" /><br />
+    https://github.com/KissAnotherDay/esposito-desktop/issues/1#issue-6150474913<br />
     <sub><b>Animated Cover From Apple Music</b> — Animated cover on the left</sub>
    </td>
 </tr>
