@@ -105,7 +105,7 @@ export const LyricsManager = {
                     else if (d.plainLyrics) plainData = d.plainLyrics;
                 }
             } catch (err) { console.error("[Lyrics] lrclib get error:", err); }
-            
+
 
             // --- ATTEMPT 4: lrclib.net (fuzzy search) ---
             if (!syncedData && !isInstrumental) {
@@ -147,64 +147,73 @@ export const LyricsManager = {
 
     // --- 2. ADVANCED WORD-BY-WORD PARSING ---
     parseAndRender(lrcString) {
-        this.activeLyrics = [];
-        const lines = lrcString.split('\n');
-        
-        const timeReg = /\[(\d{2}):(\d{2})(?:\.(\d{1,3}))?\]/;
+    this.activeLyrics = [];
+    const lines = lrcString.split('\n');
 
-        lines.forEach(line => {
-            const match = line.match(timeReg);
-            if (match) {
-                const min = parseInt(match[1]);
-                const sec = parseInt(match[2]);
-                const msStr = match[3] || "0";
-                let ms = parseInt(msStr);
-                if (msStr.length === 1) ms *= 100;
-                else if (msStr.length === 2) ms *= 10;
-                
-                const lineTime = min * 60 + sec + (ms / 1000);
-                const restOfLine = line.replace(timeReg, '');
+    const toSec = (m, s, frac) => {
+        const f = frac || '0';
+        return parseInt(m) * 60 + parseInt(s) + parseInt(f) / Math.pow(10, f.length);
+    };
 
-                // Look for word-level tags <mm:ss.xx>text
-                const wordMatches = [...restOfLine.matchAll(/<(\d{2}):(\d{2})(?:\.(\d{1,3}))?>([^<]*)/g)];
+    const timeReg = /\[(\d{1,3}):(\d{2})(?:[.,](\d{1,3}))?\]/;
+    const wordReg = /<(\d{1,3}):(\d{2})(?:[.,](\d{1,3}))?>/g;
 
-                if (wordMatches.length > 0) {
-                    const words = wordMatches.map(wm => {
-                        const wMin = parseInt(wm[1]);
-                        const wSec = parseInt(wm[2]);
-                        const wMsStr = wm[3] || "0";
-                        let wMs = parseInt(wMsStr);
-                        if (wMsStr.length === 1) wMs *= 100;
-                        else if (wMsStr.length === 2) wMs *= 10;
-                        const wTime = wMin * 60 + wSec + (wMs / 1000);
-                        return { time: wTime, text: wm[4] };
-                    });
-                    const text = words.map(w => w.text).join('');
-                    if (text.trim()) {
-                        this.activeLyrics.push({ time: lineTime, text, words });
-                    }
-                } else {
-                    // Fall back to a single line if there are no word tags
-                    const text = restOfLine.replace(/<[^>]*>/g, '').trim();
-                    if (text) {
-                        this.activeLyrics.push({ time: lineTime, text, words: null });
-                    }
-                }
-            }
-        });
+    lines.forEach(line => {
+        const match = line.match(timeReg);
+        if (!match) return;
 
-        if (this.activeLyrics.length > 0) {
-            this.renderSynced();
-        } else {
-            this.renderPlain(lrcString);
+        const lineTime = toSec(match[1], match[2], match[3]);
+        const restOfLine = line.replace(timeReg, '');
+
+        const words = [];
+        let lastIndex = 0;
+        let pendingTime = lineTime;
+        let m;
+        wordReg.lastIndex = 0;
+
+        while ((m = wordReg.exec(restOfLine)) !== null) {
+            const before = restOfLine.slice(lastIndex, m.index);
+            if (before) words.push({ time: pendingTime, text: before });
+            pendingTime = toSec(m[1], m[2], m[3]);
+            lastIndex = wordReg.lastIndex;
         }
-    },
+        const tail = restOfLine.slice(lastIndex);
+        if (tail) words.push({ time: pendingTime, text: tail });
+
+        const hasWordTags = restOfLine.search(/<\d{1,3}:\d{2}/) !== -1;
+        const text = words.map(w => w.text).join('').replace(/<[^>]*>/g, '');
+
+        if (!text.trim()) return;
+
+        if (hasWordTags) {
+            
+            const merged = [];
+            words.forEach(w => {
+                if (merged.length && !w.text.trim()) {
+                    merged[merged.length - 1].text += w.text;
+                } else {
+                    merged.push({ ...w });
+                }
+            });
+           
+            for (let i = 1; i < merged.length; i++) {
+                if (merged[i].time < merged[i - 1].time) merged[i].time = merged[i - 1].time;
+            }
+            this.activeLyrics.push({ time: lineTime, text, words: merged });
+        } else {
+            this.activeLyrics.push({ time: lineTime, text: text.trim(), words: null });
+        }
+    });
+
+    if (this.activeLyrics.length > 0) this.renderSynced();
+    else this.renderPlain(lrcString);
+},
 
     // --- 3. RENDERING ---
     renderSynced() {
         const html = this.activeLyrics.map((line) => {
             if (line.words) {
-                const wordsHtml = line.words.map(w => `<span class="lyric-word" data-time="${w.time}">${w.text}</span>`).join('');
+                const wordsHtml = line.words.map(w => `<span class="lyric-word" style="white-space:pre-wrap" data-time="${w.time}">${w.text}</span>`).join('');
                 return `<div class="lyric-line" data-time="${line.time}">${wordsHtml}</div>`;
             } else {
                 return `<div class="lyric-line" data-time="${line.time}">${line.text}</div>`;
