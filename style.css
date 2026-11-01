@@ -2700,7 +2700,6 @@ button img,
 #mini-bar .mini-overlay-btn,
 #mini-bar .mini-overlay-play,
 #mini-bar #mini-seek,
-#mini-bar #mini-art-overlay,
 #mini-bar #mini-info,
 #mini-bar #mini-top-actions,
 #mini-bar .mini-top-btn,
@@ -2775,6 +2774,7 @@ button img,
 /* center controls */
 
 #mini-art-overlay {
+  -webkit-app-region: drag; /* empty space around the buttons drags the window; buttons stay no-drag */
   position: absolute;
   inset: 34px 0 0 0;
   display: flex;
@@ -2787,7 +2787,8 @@ button img,
   z-index: 30;
 }
 
-#mini-art-wrap:hover #mini-art-overlay {
+#mini-art-wrap:hover #mini-art-overlay,
+body.ui-on #mini-art-overlay {
   opacity: 1;
   background: rgba(0,0,0,.28);
 }
@@ -3022,8 +3023,13 @@ button img,
   transition: opacity 0.3s ease-in-out;
 }
 
-/* 2. Show everything when the mouse enters the Mini Player area (#mini-bar) */
+/* 2. Show everything while the cursor is over the Mini Player.
+      body.ui-on is set from the main process (see mini.html) because :hover is lost over
+      -webkit-app-region: drag areas; #mini-bar:hover is kept as a fallback. */
 
+body.ui-on #mini-drag-strip,
+body.ui-on #mini-info,
+body.ui-on #mini-top-actions,
 #mini-bar:hover #mini-drag-strip,
 #mini-bar:hover #mini-info,
 #mini-bar:hover #mini-top-actions {
@@ -3041,15 +3047,16 @@ button img,
   cursor: grabbing !important;
 }
 
-/* 4. KEY EXCEPTION: if the lyrics panel is open,
-      the title and the close button must always stay visible,
-      even when the mouse moves outside! */
+/* 4. KEY EXCEPTION: if the lyrics panel is open, the drag handle, the title and the
+      buttons must always stay visible and active, so the window can still be moved. */
 
+#mini-bar.show-mini-lyrics #mini-drag-strip,
 #mini-bar.show-mini-lyrics #mini-info,
 #mini-bar.show-mini-lyrics #mini-top-actions {
   opacity: 1 !important;
   pointer-events: auto !important;
 }
+
 
 /* ═══════════════════════════════════════════════════════
    DYNAMIC COLOR — IMMERSIVE APPLE MUSIC-STYLE SYSTEM
@@ -4691,7 +4698,6 @@ body.dynamic-color-active #fullscreen-overlay {
 
 .fs-title-wrap {
   width: 100%;
-  overflow: hidden;
   margin: 0 0 8px;
   padding: 0;
 }

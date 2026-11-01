@@ -36,6 +36,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   // Mini player window methods
   sendMiniAction: (action, payload) => ipcRenderer.send('action-from-mini', action, payload),
   onUpdateMiniUI: (callback) => ipcRenderer.on('update-mini-ui', (_event, data) => callback(data)),
+  onMiniHover: (callback) => ipcRenderer.on('mini-hover', (_event, inside) => callback(inside)),
 
   // MD5 for stream signing
   getMD5: (text) => ipcRenderer.invoke('generate-md5', text),

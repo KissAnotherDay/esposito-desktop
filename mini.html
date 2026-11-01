@@ -10,13 +10,15 @@
     body { margin: 0; overflow: hidden; background: transparent; }
 
     /* Force the center controls to appear wherever the mouse is */
-    body:hover #mini-art-overlay {
+    body:hover #mini-art-overlay,
+    body.ui-on #mini-art-overlay{
       opacity: 1 !important;
       visibility: visible !important;
     }
 
     /* Force the top buttons (Close and Lyrics) to appear everywhere */
-    body:hover #mini-top-actions {
+    body:hover #mini-top-actions,
+    body.ui-on #mini-top-actions {
       opacity: 1 !important;
       visibility: visible !important;
     }
@@ -107,6 +109,18 @@
 
       const top = active.offsetTop - (scroll.clientHeight / 2) + (active.clientHeight / 2);
       scroll.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+    }
+
+
+    // UI visibility. The main process reports whether the cursor is over the window, because
+    // :hover is lost over the drag areas (top handle, cover) and the controls would disappear.
+    if (window.electronAPI && window.electronAPI.onMiniHover) {
+      window.electronAPI.onMiniHover((inside) => document.body.classList.toggle('ui-on', inside));
+    } else {
+      // Fallback: keep the UI while the cursor leaves through the top (drag) edge
+      let lastY = 999;
+      document.addEventListener('mousemove', (e) => { lastY = e.clientY; document.body.classList.add('ui-on'); });
+      document.addEventListener('mouseleave', () => { if (lastY > 44) document.body.classList.remove('ui-on'); });
     }
 
     document.getElementById('mini-lyrics-btn').addEventListener('click', function(e) {
