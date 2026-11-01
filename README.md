@@ -72,7 +72,7 @@
   </tr>
   <tr>
    <td align="center" colspan="2">
-    https://github.com/KissAnotherDay/esposito-desktop/issues/1#issue-6150474913<br />
+    <video src="https://private-user-images.githubusercontent.com/150908170/691581817-3d53d4be-12d8-4e53-b5d1-438fa572eff5.mp4?jwt=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJnaXRodWIuY29tIiwiYXVkIjoicmF3LmdpdGh1YnVzZXJjb250ZW50LmNvbSIsImtleSI6ImtleTUiLCJleHAiOjE3OTM1NTgxNTAsIm5iZiI6MTc5MzU1Nzg1MCwicGF0aCI6Ii8xNTA5MDgxNzAvNjkxNTgxODE3LTNkNTNkNGJlLTEyZDgtNGU1My1iNWQxLTQzOGZhNTcyZWZmNS5tcDQ_WC1BbXotQWxnb3JpdGhtPUFXUzQtSE1BQy1TSEEyNTYmWC1BbXotQ3JlZGVudGlhbD1BS0lBVkNPRFlMU0E1M1BRSzRaQSUyRjIwMjYxMTAxJTJGdXMtZWFzdC0xJTJGczMlMkZhd3M0X3JlcXVlc3QmWC1BbXotRGF0ZT0yMDI2MTEwMVQxODMwNTBaJlgtQW16LUV4cGlyZXM9MzAwJlgtQW16LVNpZ25hdHVyZT1jZmFlMzBmOWMwMDUxMzE2MzQxMDA4NDE4ZWM1N2Y2NGY2YzhlNDY4MTU2NWQ3YTk1NGUzYjlkMmFlZjE2YjZhJlgtQW16LVNpZ25lZEhlYWRlcnM9aG9zdCZyZXNwb25zZS1jb250ZW50LXR5cGU9dmlkZW8lMkZtcDQifQ.nKb2yMDC8-zMBE_AT11rILsBS8lzU05OurBI-1H1pi4" alt="Animated Cover From Apple Music" /><br />
     <sub><b>Animated Cover From Apple Music</b> — Animated cover on the left</sub>
    </td>
 </tr>
