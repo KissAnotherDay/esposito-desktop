@@ -70,7 +70,7 @@
       <sub><b>Synced lyrics view</b> — compact player on the left, large scrolling lyrics on the right</sub>
     </td>
 	<td align="center" width="50%">
-      <img src="screenshots/animated-cover.mp4" alt="Animated Cover" /><br />
+      <video src="screenshots/animated-cover.mp4" alt="Animated Cover" /><br />
       <sub><b>Animated Cover From Apple Music</b> — Animated cover on the left</sub>
     </td>
   </tr>
