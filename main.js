@@ -300,6 +300,7 @@ ipcMain.on('toggle-mini-window', () => {
   }
 });
 
+
 // IPC bridge: main window -> mini player (UI updates)
 ipcMain.on('sync-to-mini', (event, data) => {
   if (miniWindow) {
